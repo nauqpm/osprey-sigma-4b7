@@ -65,7 +65,15 @@ For full steps and scheduling options: [Assign and Push Content to Screens](http
   },
   {
     suggestionIds: ['content-not-showing'],
-    keywords: ['not showing', 'blank', 'black screen', 'offline', 'troubleshoot', 'stuck', 'update'],
+    keywords: [
+      'not showing',
+      'blank',
+      'black screen',
+      'offline',
+      'troubleshoot',
+      'stuck',
+      'update',
+    ],
     sources: [
       {
         id: 'kb-troubleshoot-blank',
@@ -136,7 +144,16 @@ Full reference: [Build Playlists, Durations & Transitions](https://example.com/d
   },
   {
     suggestionIds: ['dayparting-schedule', 'schedule-wrong-time', 'temporary-override'],
-    keywords: ['schedule', 'daypart', 'timezone', 'clock', 'temporary', 'revert', 'breakfast', 'lunch'],
+    keywords: [
+      'schedule',
+      'daypart',
+      'timezone',
+      'clock',
+      'temporary',
+      'revert',
+      'breakfast',
+      'lunch',
+    ],
     sources: [
       {
         id: 'kb-schedules',
@@ -188,7 +205,8 @@ export const MOCK_TROUBLESHOOTING_SESSIONS: TroubleshootingSession[] = [
       'Inspected local cache checksum for promo_4k.mp4',
       'Triggered remote Refresh & Clear Cache command',
     ],
-    recommendation: 'Playback resumed normally after cache rebuild. Recommend keeping H.264 bitrate ≤ 15 Mbps.',
+    recommendation:
+      'Playback resumed normally after cache rebuild. Recommend keeping H.264 bitrate ≤ 15 Mbps.',
   },
   {
     id: 'ts-102',

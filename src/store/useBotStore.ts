@@ -34,8 +34,7 @@ export const useBotViewStore = create<BotViewState>()(
       isMinimized: false,
       setViewMode: (viewMode) => set({ viewMode, isMinimized: false }),
       setSidebarWidth: (sidebarWidth) => set({ sidebarWidth }),
-      toggleSupportCollapsed: () =>
-        set((state) => ({ supportCollapsed: !state.supportCollapsed })),
+      toggleSupportCollapsed: () => set((state) => ({ supportCollapsed: !state.supportCollapsed })),
       setMinimized: (isMinimized) => set({ isMinimized }),
     }),
     {
@@ -51,7 +50,8 @@ const now = Date.now()
 const SEED_CONVERSATIONS: Conversation[] = [
   {
     id: SEED_CONVERSATION_ID,
-    subject: "I haven't connected a screen yet. Can you walk me through setting up and pairing my first screen?",
+    subject:
+      "I haven't connected a screen yet. Can you walk me through setting up and pairing my first screen?",
     createdAt: now - 1000 * 60 * 25,
     updatedAt: now - 1000 * 60 * 24,
     messages: [
@@ -99,7 +99,7 @@ interface BotChatState {
   showTroubleshooting: boolean
   conversations: Conversation[]
   activeConversationId: string | null
-  feedbackByMessageId: Record<string, MessageFeedback>
+  feedbackByMessageId: Record<string, MessageFeedback | undefined>
   setActivePage: (page: PortalPageId) => void
   getViewContext: () => ViewContext
   toggleTroubleshooting: () => void
@@ -173,8 +173,14 @@ export const useBotChatStore = create<BotChatState>()(
           const existingById = new Map(state.conversations.map((c) => [c.id, c]))
           const merged: Conversation[] = summaries.map((s) => {
             const existing = existingById.get(s.threadId)
-            const createdAt = Date.parse(s.createdAt) || existing?.createdAt || Date.now()
-            const updatedAt = Date.parse(s.updatedAt) || existing?.updatedAt || createdAt
+            const parsedCreated = Date.parse(s.createdAt)
+            const parsedUpdated = Date.parse(s.updatedAt)
+            const createdAt = Number.isNaN(parsedCreated)
+              ? (existing?.createdAt ?? Date.now())
+              : parsedCreated
+            const updatedAt = Number.isNaN(parsedUpdated)
+              ? (existing?.updatedAt ?? createdAt)
+              : parsedUpdated
             return {
               id: s.threadId,
               subject: s.subject,
@@ -194,8 +200,7 @@ export const useBotChatStore = create<BotChatState>()(
             }
           }
           const activeStillExists =
-            state.activeConversationId &&
-            merged.some((c) => c.id === state.activeConversationId)
+            state.activeConversationId && merged.some((c) => c.id === state.activeConversationId)
           return {
             conversations: merged,
             activeConversationId: activeStillExists ? state.activeConversationId : null,
@@ -263,7 +268,9 @@ export const useBotChatStore = create<BotChatState>()(
         const currentId = get().activeConversationId
         if (!currentId) {
           const newId = uid('conv')
-          const subject = userText.trim() || (images?.length ? `Image inquiry (${images.length})` : 'New conversation')
+          const subject =
+            userText.trim() ||
+            (images?.length ? `Image inquiry (${images.length})` : 'New conversation')
           const newConv: Conversation = {
             id: newId,
             subject,

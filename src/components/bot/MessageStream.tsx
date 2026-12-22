@@ -19,7 +19,9 @@ interface SourcesPillProps {
 function SourcesPill({ sources, isSearching, isStreaming }: SourcesPillProps) {
   const [expanded, setExpanded] = useState(false)
 
-  if (!isSearching && (!sources || sources.length === 0)) {
+  const sourceList = sources ?? []
+
+  if (!isSearching && sourceList.length === 0) {
     return null
   }
 
@@ -41,20 +43,16 @@ function SourcesPill({ sources, isSearching, isStreaming }: SourcesPillProps) {
           <>
             <Search className="h-3 w-3 text-primary" />
             <span>
-              Searched {sources!.length} {sources!.length === 1 ? 'source' : 'sources'}
+              Searched {sourceList.length} {sourceList.length === 1 ? 'source' : 'sources'}
             </span>
-            {expanded ? (
-              <ChevronDown className="h-3 w-3" />
-            ) : (
-              <ChevronRight className="h-3 w-3" />
-            )}
+            {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           </>
         )}
       </button>
 
-      {expanded && sources && sources.length > 0 && !isStreaming && (
+      {expanded && sourceList.length > 0 && !isStreaming && (
         <ul className="mt-1.5 space-y-1 rounded-lg border border-border bg-muted/50 p-2 text-xs">
-          {sources.map((src) => (
+          {sourceList.map((src) => (
             <li key={src.id}>
               <a
                 href={src.url}
@@ -83,7 +81,7 @@ export function MessageStream({ messages, onSelectSuggestion }: MessageStreamPro
   const suggestions = PAGE_SUGGESTIONS[activePage]
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
-  const lastMessage = messages[messages.length - 1]
+  const lastMessage = messages.at(-1)
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [messages.length, lastMessage?.content, lastMessage?.isSearching])
@@ -172,9 +170,7 @@ export function MessageStream({ messages, onSelectSuggestion }: MessageStreamPro
                       <Markdown
                         remarkPlugins={[remarkGfm]}
                         components={{
-                          p: ({ children }) => (
-                            <p className="mb-2 last:mb-0">{children}</p>
-                          ),
+                          p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                           strong: ({ children }) => (
                             <strong className="font-semibold">{children}</strong>
                           ),
@@ -184,9 +180,7 @@ export function MessageStream({ messages, onSelectSuggestion }: MessageStreamPro
                             </ol>
                           ),
                           ul: ({ children }) => (
-                            <ul className="mb-2 ml-4 list-disc space-y-1 last:mb-0">
-                              {children}
-                            </ul>
+                            <ul className="mb-2 ml-4 list-disc space-y-1 last:mb-0">{children}</ul>
                           ),
                           li: ({ children }) => <li className="mb-1 last:mb-0">{children}</li>,
                           a: ({ href, children }) => (

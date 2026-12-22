@@ -57,10 +57,8 @@ export function MessageFeedback({ messageId, createdAt }: MessageFeedbackProps) 
             label="Helpful"
             size="sm"
             disabled={isVoted}
-            onClick={handleHelpful}
-            className={cn(
-              feedback?.vote === 'helpful' && 'text-primary disabled:text-primary'
-            )}
+            onClick={() => void handleHelpful()}
+            className={cn(feedback?.vote === 'helpful' && 'text-primary disabled:text-primary')}
           >
             <ThumbsUp className="h-3.5 w-3.5" />
           </IconTooltipButton>
@@ -77,8 +75,7 @@ export function MessageFeedback({ messageId, createdAt }: MessageFeedbackProps) 
                 size="sm"
                 disabled={isVoted}
                 className={cn(
-                  feedback?.vote === 'not_helpful' &&
-                    'text-destructive disabled:text-destructive'
+                  feedback?.vote === 'not_helpful' && 'text-destructive disabled:text-destructive'
                 )}
               >
                 <ThumbsDown className="h-3.5 w-3.5" />

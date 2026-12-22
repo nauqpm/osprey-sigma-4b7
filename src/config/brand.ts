@@ -104,7 +104,8 @@ export const PAGE_SUGGESTIONS: Record<PortalPageId, PageSuggestion[]> = {
     {
       id: 'schedule-wrong-time',
       label: 'Schedule playing at wrong time',
-      prompt: 'My scheduled content is switching at the wrong hour. How do I check timezone settings?',
+      prompt:
+        'My scheduled content is switching at the wrong hour. How do I check timezone settings?',
     },
     {
       id: 'temporary-override',
@@ -126,7 +127,8 @@ export const PAGE_SUGGESTIONS: Record<PortalPageId, PageSuggestion[]> = {
     {
       id: 'split-screen-zones',
       label: 'Show multiple zones on one TV',
-      prompt: 'How do I create a split-screen layout to display a playlist alongside weather or news?',
+      prompt:
+        'How do I create a split-screen layout to display a playlist alongside weather or news?',
     },
   ],
 }

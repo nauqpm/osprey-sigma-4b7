@@ -1,5 +1,12 @@
 import { CircleAlert, ImagePlus, Loader2, SendHorizontal, Square, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react'
 import { toast } from 'sonner'
 import { BRAND_CONFIG } from '@/config/brand'
 import { IconTooltipButton } from '@/components/ui/IconTooltipButton'
@@ -69,9 +76,7 @@ export function ChatComposer({ isStreaming, onSend, onStop }: ChatComposerProps)
       try {
         const remoteUrl = await uploadChatImage(file)
         setAttachments((prev) =>
-          prev.map((item) =>
-            item.id === id ? { ...item, status: 'done', remoteUrl } : item
-          )
+          prev.map((item) => (item.id === id ? { ...item, status: 'done', remoteUrl } : item))
         )
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Upload failed'
@@ -96,7 +101,7 @@ export function ChatComposer({ isStreaming, onSend, onStop }: ChatComposerProps)
     e.preventDefault()
     setIsDragOver(false)
     if (isStreaming) return
-    if (e.dataTransfer.files?.length) {
+    if (e.dataTransfer.files.length) {
       void processFiles(e.dataTransfer.files)
     }
   }
@@ -107,7 +112,8 @@ export function ChatComposer({ isStreaming, onSend, onStop }: ChatComposerProps)
 
   const readyImages = attachments.filter((a) => a.status === 'done')
   const hasUploading = attachments.some((a) => a.status === 'uploading')
-  const canSend = !isStreaming && !hasUploading && (text.trim().length > 0 || readyImages.length > 0)
+  const canSend =
+    !isStreaming && !hasUploading && (text.trim().length > 0 || readyImages.length > 0)
 
   const handleSubmit = () => {
     if (!canSend) return

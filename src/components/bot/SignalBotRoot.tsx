@@ -43,16 +43,17 @@ export function SignalBotRoot() {
   // Sync persisted history from remote backend on initial mount
   useEffect(() => {
     if (!isRemoteApiConfigured()) return
-    let cancelled = false
+    const controller = new AbortController()
+    const isAborted = () => controller.signal.aborted
     void (async () => {
       try {
         const summaries = await fetchRemoteHistory()
-        if (cancelled) return
+        if (isAborted()) return
         hydrateFromRemoteHistory(summaries)
         const currentActiveId = useBotChatStore.getState().activeConversationId
         if (currentActiveId) {
           const detail = await fetchRemoteConversation(currentActiveId)
-          if (!cancelled && detail) {
+          if (!isAborted() && detail) {
             setConversationMessages(detail.threadId, detail.messages, {
               subject: detail.subject,
               createdAt: Date.parse(detail.createdAt) || undefined,
@@ -65,7 +66,7 @@ export function SignalBotRoot() {
       }
     })()
     return () => {
-      cancelled = true
+      controller.abort()
     }
   }, [hydrateFromRemoteHistory, setConversationMessages])
 
@@ -149,8 +150,7 @@ export function SignalBotRoot() {
             isSearching: false,
             isStreaming: false,
             content:
-              m.content ||
-              `Sorry, I couldn't complete that request (${msg}). Please try again.`,
+              m.content || `Sorry, I couldn't complete that request (${msg}). Please try again.`,
           }))
         }
       } finally {
@@ -250,11 +250,7 @@ export function SignalBotRoot() {
       ) : (
         <>
           <MessageStream messages={messages} onSelectSuggestion={handleSelectSuggestion} />
-          <ChatComposer
-            isStreaming={isStreaming}
-            onSend={handleSendInput}
-            onStop={stopStreaming}
-          />
+          <ChatComposer isStreaming={isStreaming} onSend={handleSendInput} onStop={stopStreaming} />
         </>
       )}
     </div>
@@ -298,9 +294,7 @@ export function SignalBotRoot() {
         <div
           className={cn(
             'h-12 w-1 rounded-full transition-colors',
-            isDragging
-              ? 'bg-primary'
-              : 'bg-transparent group-hover/resize:bg-primary/50'
+            isDragging ? 'bg-primary' : 'bg-transparent group-hover/resize:bg-primary/50'
           )}
         />
       </div>

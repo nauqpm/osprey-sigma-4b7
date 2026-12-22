@@ -1,8 +1,8 @@
 import { MOCK_KNOWLEDGE_RESPONSES } from '@/data/mockKnowledge'
 import type { ChatMessage, ChatSource, FeedbackVote, ViewContext } from '@/types/chat'
 
-const API_BASE = (import.meta.env.VITE_CHAT_API_URL as string | undefined)?.replace(/\/$/, '') || ''
-const API_TOKEN = (import.meta.env.VITE_CHAT_API_TOKEN as string | undefined) || ''
+const API_BASE = (import.meta.env.VITE_CHAT_API_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+const API_TOKEN = (import.meta.env.VITE_CHAT_API_TOKEN as string | undefined) ?? ''
 
 export function isRemoteApiConfigured(): boolean {
   return Boolean(API_BASE)
@@ -89,7 +89,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 async function streamMockChat(opts: StreamChatOptions): Promise<void> {
   const latestUser = [...opts.messages].reverse().find((m) => m.role === 'user')
   const prompt = latestUser?.content ?? ''
-  const hasImages = Boolean(latestUser?.images && latestUser.images.length > 0)
+  const latestImages = latestUser?.images ?? []
 
   opts.onSearching()
   await sleep(650, opts.signal)
@@ -98,9 +98,10 @@ async function streamMockChat(opts: StreamChatOptions): Promise<void> {
   opts.onSources(matched.sources)
   await sleep(320, opts.signal)
 
-  const imageAck = hasImages
-    ? `I received your **${latestUser!.images!.length} attached image${latestUser!.images!.length > 1 ? 's' : ''}** and factored them into these steps:\n\n`
-    : ''
+  const imageAck =
+    latestImages.length > 0
+      ? `I received your **${latestImages.length} attached image${latestImages.length > 1 ? 's' : ''}** and factored them into these steps:\n\n`
+      : ''
   const fullText = imageAck + matched.markdown
 
   // Stream in realistic word/punctuation chunks
@@ -164,10 +165,8 @@ async function streamRemoteChat(opts: StreamChatOptions): Promise<void> {
   let buffer = ''
   const discoveredSources: ChatSource[] = []
 
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    buffer += decoder.decode(chunk.value, { stream: true })
 
     const lines = buffer.split('\n')
     buffer = lines.pop() ?? ''
@@ -181,8 +180,14 @@ async function streamRemoteChat(opts: StreamChatOptions): Promise<void> {
         const evt = JSON.parse(jsonStr) as Record<string, unknown>
         if (evt.type === 'text-delta' && typeof evt.delta === 'string') {
           opts.onDelta(evt.delta)
-        } else if (evt.type === 'tool-output-available' && evt.output && typeof evt.output === 'object') {
-          const out = evt.output as { results?: Array<{ id?: string; title?: string; category?: string; url?: string }> }
+        } else if (
+          evt.type === 'tool-output-available' &&
+          evt.output &&
+          typeof evt.output === 'object'
+        ) {
+          const out = evt.output as {
+            results?: { id?: string; title?: string; category?: string; url?: string }[]
+          }
           if (Array.isArray(out.results)) {
             for (const item of out.results) {
               if (item.title && item.url && !discoveredSources.some((s) => s.url === item.url)) {
@@ -231,7 +236,7 @@ export async function submitMessageFeedback(
     body: JSON.stringify({
       messageId,
       score: vote === 'helpful' ? 1 : -1,
-      comment: comment?.trim() || undefined,
+      comment: comment?.trim() ? comment.trim() : undefined,
     }),
   })
 }

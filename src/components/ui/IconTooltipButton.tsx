@@ -12,7 +12,16 @@ interface IconTooltipButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 
 export const IconTooltipButton = forwardRef<HTMLButtonElement, IconTooltipButtonProps>(
   function IconTooltipButton(
-    { label, children, size = 'md', variant = 'ghost', tooltipSide = 'bottom', className, disabled, ...props },
+    {
+      label,
+      children,
+      size = 'md',
+      variant = 'ghost',
+      tooltipSide = 'bottom',
+      className,
+      disabled,
+      ...props
+    },
     ref
   ) {
     const button = (
@@ -42,7 +51,7 @@ export const IconTooltipButton = forwardRef<HTMLButtonElement, IconTooltipButton
     return (
       <Tooltip.Root delayDuration={300}>
         <Tooltip.Trigger asChild>
-          {disabled ? <span className="inline-flex cursor-not-allowed">{button}</span> : button}
+          <span className={cn('inline-flex', disabled && 'cursor-not-allowed')}>{button}</span>
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content

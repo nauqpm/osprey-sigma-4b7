@@ -1,4 +1,12 @@
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Clock, History, RefreshCw } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  History,
+  RefreshCw,
+} from 'lucide-react'
 import { useState } from 'react'
 import { MOCK_TROUBLESHOOTING_SESSIONS } from '@/data/mockKnowledge'
 import { cn } from '@/lib/utils'
@@ -96,12 +104,8 @@ export function TroubleshootingView({ onAskAboutSession }: TroubleshootingViewPr
                           {meta.label}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {session.issueSummary}
-                      </p>
-                      <p className="mt-1 text-[10px] text-muted-foreground">
-                        {session.updatedAt}
-                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{session.issueSummary}</p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">{session.updatedAt}</p>
                     </div>
                   </button>
 

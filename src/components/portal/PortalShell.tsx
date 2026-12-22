@@ -111,7 +111,9 @@ function ScreensOnboardingWorkspace() {
       <div className="mt-10 flex justify-center">
         <button
           type="button"
-          onClick={() => toast.info('Demo workspace: open New Chat in SignalBot to walk through pairing.')}
+          onClick={() =>
+            toast.info('Demo workspace: open New Chat in SignalBot to walk through pairing.')
+          }
           className="inline-flex h-12 w-72 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
         >
           <Plus className="h-4 w-4" />
@@ -148,7 +150,11 @@ const SECTION_DESCRIPTIONS: Record<
     title: 'Templates Gallery',
     subtitle: 'Switch to New Chat in SignalBot to see template & split-screen starter questions.',
     Icon: LayoutGrid,
-    items: ['Modern Menu Board (Landscape)', 'Welcome Directory (Portrait)', 'Multi-Zone Weather + Ticker'],
+    items: [
+      'Modern Menu Board (Landscape)',
+      'Welcome Directory (Portrait)',
+      'Multi-Zone Weather + Ticker',
+    ],
   },
 }
 
@@ -180,7 +186,10 @@ export function PortalHeader() {
           <Info className="h-4 w-4 text-foreground/80" />
           {health ? (
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+              <span
+                className="inline-block h-2 w-2 rounded-full bg-emerald-600"
+                aria-hidden="true"
+              />
               Live API connected · <strong>{health.model ?? 'RAG Backend'}</strong>
             </span>
           ) : (
@@ -305,9 +314,7 @@ export function PortalShell() {
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-secondary text-primary">
                 <currentSection.Icon className="h-6 w-6" />
               </div>
-              <h2 className="mt-4 text-lg font-semibold text-foreground">
-                {currentSection.title}
-              </h2>
+              <h2 className="mt-4 text-lg font-semibold text-foreground">{currentSection.title}</h2>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">
                 {currentSection.subtitle}
               </p>

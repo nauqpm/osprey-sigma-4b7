@@ -208,20 +208,13 @@ export function BotHeader({ onNewChat }: BotHeaderProps) {
             <Wrench className="h-4 w-4" />
           </IconTooltipButton>
 
-          <IconTooltipButton
-            label="New Chat"
-            onClick={onNewChat}
-            data-testid="bot-new-chat-btn"
-          >
+          <IconTooltipButton label="New Chat" onClick={onNewChat} data-testid="bot-new-chat-btn">
             <MessageCirclePlus className="h-4 w-4" />
           </IconTooltipButton>
 
           <DropdownMenu.Root>
             <DropdownMenu.Trigger asChild>
-              <IconTooltipButton
-                label="Change view"
-                data-testid="bot-change-view-btn"
-              >
+              <IconTooltipButton label="Change view" data-testid="bot-change-view-btn">
                 {viewMode === 'sidebar' ? (
                   <PanelRight className="h-4 w-4" />
                 ) : (
