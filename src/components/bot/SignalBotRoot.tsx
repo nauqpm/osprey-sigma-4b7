@@ -8,7 +8,12 @@ import { ChatComposer } from '@/components/bot/ChatComposer'
 import { MessageStream } from '@/components/bot/MessageStream'
 import { SupportBanner } from '@/components/bot/SupportBanner'
 import { TroubleshootingView } from '@/components/bot/TroubleshootingView'
-import { streamChatResponse } from '@/lib/chatClient'
+import {
+  fetchRemoteConversation,
+  fetchRemoteHistory,
+  isRemoteApiConfigured,
+  streamChatResponse,
+} from '@/lib/chatClient'
 import { cn } from '@/lib/utils'
 import { useBotChatStore, useBotViewStore } from '@/store/useBotStore'
 import type { TroubleshootingSession } from '@/types/chat'
@@ -24,6 +29,8 @@ export function SignalBotRoot() {
     appendUserAndAssistantStub,
     updateAssistantMessage,
     setAssistantSources,
+    hydrateFromRemoteHistory,
+    setConversationMessages,
   } = useBotChatStore()
 
   const [isStreaming, setIsStreaming] = useState(false)
@@ -32,6 +39,35 @@ export function SignalBotRoot() {
 
   const activeConversation = conversations.find((c) => c.id === activeConversationId) ?? null
   const messages = activeConversation?.messages ?? []
+
+  // Sync persisted history from remote backend on initial mount
+  useEffect(() => {
+    if (!isRemoteApiConfigured()) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const summaries = await fetchRemoteHistory()
+        if (cancelled) return
+        hydrateFromRemoteHistory(summaries)
+        const currentActiveId = useBotChatStore.getState().activeConversationId
+        if (currentActiveId) {
+          const detail = await fetchRemoteConversation(currentActiveId)
+          if (!cancelled && detail) {
+            setConversationMessages(detail.threadId, detail.messages, {
+              subject: detail.subject,
+              createdAt: Date.parse(detail.createdAt) || undefined,
+              updatedAt: Date.parse(detail.updatedAt) || undefined,
+            })
+          }
+        }
+      } catch {
+        // Non-blocking if backend is offline
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [hydrateFromRemoteHistory, setConversationMessages])
 
   const stopStreaming = useCallback(() => {
     abortRef.current?.abort()

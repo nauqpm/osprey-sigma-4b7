@@ -258,3 +258,77 @@ export async function uploadChatImage(file: File): Promise<string> {
   if (!data.url) throw new Error('Invalid upload response')
   return data.url
 }
+
+export interface RemoteHistorySummary {
+  threadId: string
+  subject: string
+  lastMessagePreview: string
+  messageCount?: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RemoteConversationDetail {
+  threadId: string
+  subject: string
+  createdAt: string
+  updatedAt: string
+  messages: ChatMessage[]
+}
+
+export interface BackendHealth {
+  status: string
+  model?: string
+  storeName?: string
+  conversationCount?: number
+}
+
+function authHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {}
+  if (API_TOKEN) headers.Authorization = `Bearer ${API_TOKEN}`
+  return headers
+}
+
+export async function fetchBackendHealth(): Promise<BackendHealth | null> {
+  if (!isRemoteApiConfigured()) return null
+  try {
+    const res = await fetch(`${API_BASE}/health`, { headers: authHeaders() })
+    if (!res.ok) return null
+    return (await res.json()) as BackendHealth
+  } catch {
+    return null
+  }
+}
+
+export async function fetchRemoteHistory(): Promise<RemoteHistorySummary[]> {
+  if (!isRemoteApiConfigured()) return []
+  const res = await fetch(`${API_BASE}/api/chat/history`, { headers: authHeaders() })
+  if (!res.ok) {
+    throw new Error(`Failed to fetch history (${res.status})`)
+  }
+  const data = (await res.json()) as unknown
+  return Array.isArray(data) ? (data as RemoteHistorySummary[]) : []
+}
+
+export async function fetchRemoteConversation(
+  threadId: string
+): Promise<RemoteConversationDetail | null> {
+  if (!isRemoteApiConfigured()) return null
+  const res = await fetch(`${API_BASE}/api/chat/history/${encodeURIComponent(threadId)}`, {
+    headers: authHeaders(),
+  })
+  if (res.status === 404) return null
+  if (!res.ok) {
+    throw new Error(`Failed to load conversation (${res.status})`)
+  }
+  return (await res.json()) as RemoteConversationDetail
+}
+
+export async function deleteRemoteConversation(threadId: string): Promise<boolean> {
+  if (!isRemoteApiConfigured()) return true
+  const res = await fetch(`${API_BASE}/api/chat/history/${encodeURIComponent(threadId)}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  return res.ok || res.status === 404
+}

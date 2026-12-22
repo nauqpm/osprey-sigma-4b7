@@ -39,6 +39,10 @@ npm run preview
 
 Copy `.env.sample` to `.env` and set `VITE_CHAT_API_URL`:
 
+- `GET /health` — returns `{ status, model, storeName, conversationCount }` (displays live backend status in the top bar).
 - `POST /api/chat` — accepts `{ conversationId, timeZone, viewContext, source, suggestionId, messages }` and streams SSE `data: {"type":"text-delta","delta":"..."}` / `tool-output-available` events.
+- `GET /api/chat/history` — returns persisted conversation summaries `[{ threadId, subject, lastMessagePreview, messageCount, createdAt, updatedAt }]`.
+- `GET /api/chat/history/:id` — returns full message history for a conversation.
+- `DELETE /api/chat/history/:id` — deletes a conversation from backend storage.
 - `POST /api/chat/feedback` — accepts `{ messageId, score: 1 | -1, comment? }`.
 - `POST /api/chat/upload-image` — accepts multipart `file` and returns `{ url }`.

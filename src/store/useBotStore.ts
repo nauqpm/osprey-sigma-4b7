@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { BRAND_CONFIG, PORTAL_PAGES } from '@/config/brand'
+import { isRemoteApiConfigured, type RemoteHistorySummary } from '@/lib/chatClient'
 import type {
   ChatMessage,
   ChatSource,
@@ -105,6 +106,13 @@ interface BotChatState {
   setShowTroubleshooting: (show: boolean) => void
   startNewChat: () => void
   selectConversation: (id: string) => void
+  hydrateFromRemoteHistory: (summaries: RemoteHistorySummary[]) => void
+  setConversationMessages: (
+    conversationId: string,
+    messages: ChatMessage[],
+    meta?: { subject?: string; createdAt?: number; updatedAt?: number }
+  ) => void
+  removeConversation: (conversationId: string) => void
   appendUserAndAssistantStub: (
     userText: string,
     images?: { id: string; name: string; url: string }[]
@@ -118,13 +126,15 @@ interface BotChatState {
   recordFeedback: (messageId: string, vote: FeedbackVote, comment?: string) => void
 }
 
+const remoteMode = isRemoteApiConfigured()
+
 export const useBotChatStore = create<BotChatState>()(
   persist(
     (set, get) => ({
       activePage: 'screens',
       showTroubleshooting: false,
-      conversations: SEED_CONVERSATIONS,
-      activeConversationId: SEED_CONVERSATION_ID,
+      conversations: remoteMode ? [] : SEED_CONVERSATIONS,
+      activeConversationId: remoteMode ? null : SEED_CONVERSATION_ID,
       feedbackByMessageId: {},
 
       setActivePage: (activePage) => set({ activePage }),
@@ -157,6 +167,80 @@ export const useBotChatStore = create<BotChatState>()(
           activeConversationId: id,
           showTroubleshooting: false,
         }),
+
+      hydrateFromRemoteHistory: (summaries) =>
+        set((state) => {
+          const existingById = new Map(state.conversations.map((c) => [c.id, c]))
+          const merged: Conversation[] = summaries.map((s) => {
+            const existing = existingById.get(s.threadId)
+            const createdAt = Date.parse(s.createdAt) || existing?.createdAt || Date.now()
+            const updatedAt = Date.parse(s.updatedAt) || existing?.updatedAt || createdAt
+            return {
+              id: s.threadId,
+              subject: s.subject,
+              createdAt,
+              updatedAt,
+              messages: existing?.messages ?? [],
+            }
+          })
+          // Keep any brand-new local conversation not yet reflected on server (e.g. mid-stream)
+          for (const localConv of state.conversations) {
+            if (
+              localConv.id !== SEED_CONVERSATION_ID &&
+              !merged.some((m) => m.id === localConv.id) &&
+              localConv.messages.some((m) => m.isStreaming)
+            ) {
+              merged.unshift(localConv)
+            }
+          }
+          const activeStillExists =
+            state.activeConversationId &&
+            merged.some((c) => c.id === state.activeConversationId)
+          return {
+            conversations: merged,
+            activeConversationId: activeStillExists ? state.activeConversationId : null,
+          }
+        }),
+
+      setConversationMessages: (conversationId, messages, meta) =>
+        set((state) => {
+          const exists = state.conversations.some((c) => c.id === conversationId)
+          if (!exists) {
+            const ts = Date.now()
+            return {
+              conversations: [
+                {
+                  id: conversationId,
+                  subject: meta?.subject ?? 'Conversation',
+                  createdAt: meta?.createdAt ?? ts,
+                  updatedAt: meta?.updatedAt ?? ts,
+                  messages,
+                },
+                ...state.conversations,
+              ],
+            }
+          }
+          return {
+            conversations: state.conversations.map((c) =>
+              c.id === conversationId
+                ? {
+                    ...c,
+                    subject: meta?.subject ?? c.subject,
+                    createdAt: meta?.createdAt ?? c.createdAt,
+                    updatedAt: meta?.updatedAt ?? c.updatedAt,
+                    messages,
+                  }
+                : c
+            ),
+          }
+        }),
+
+      removeConversation: (conversationId) =>
+        set((state) => ({
+          conversations: state.conversations.filter((c) => c.id !== conversationId),
+          activeConversationId:
+            state.activeConversationId === conversationId ? null : state.activeConversationId,
+        })),
 
       appendUserAndAssistantStub: (userText, images) => {
         const ts = Date.now()

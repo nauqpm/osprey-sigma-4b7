@@ -4,17 +4,26 @@ import {
   Check,
   ChevronsRight,
   History,
+  Loader2,
   MessageCirclePlus,
   MessageSquare,
   Minus,
   PanelRight,
   PictureInPicture2,
+  Trash2,
   Wrench,
 } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { BRAND_CONFIG } from '@/config/brand'
 import { BotAvatar } from '@/components/bot/BotAvatar'
 import { IconTooltipButton } from '@/components/ui/IconTooltipButton'
+import {
+  deleteRemoteConversation,
+  fetchRemoteConversation,
+  fetchRemoteHistory,
+  isRemoteApiConfigured,
+} from '@/lib/chatClient'
 import { cn, formatActivityDate } from '@/lib/utils'
 import { useBotChatStore, useBotViewStore } from '@/store/useBotStore'
 
@@ -30,9 +39,65 @@ export function BotHeader({ onNewChat }: BotHeaderProps) {
     showTroubleshooting,
     toggleTroubleshooting,
     selectConversation,
+    hydrateFromRemoteHistory,
+    setConversationMessages,
+    removeConversation,
   } = useBotChatStore()
 
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [syncingHistory, setSyncingHistory] = useState(false)
+  const [loadingThreadId, setLoadingThreadId] = useState<string | null>(null)
+
+  const handleHistoryOpenChange = async (open: boolean) => {
+    setHistoryOpen(open)
+    if (open && isRemoteApiConfigured()) {
+      setSyncingHistory(true)
+      try {
+        const summaries = await fetchRemoteHistory()
+        hydrateFromRemoteHistory(summaries)
+      } catch {
+        // Keep cached list silently if offline
+      } finally {
+        setSyncingHistory(false)
+      }
+    }
+  }
+
+  const handleSelectThread = async (threadId: string) => {
+    const existing = conversations.find((c) => c.id === threadId)
+    if (isRemoteApiConfigured() && (!existing || existing.messages.length === 0)) {
+      setLoadingThreadId(threadId)
+      try {
+        const detail = await fetchRemoteConversation(threadId)
+        if (detail) {
+          setConversationMessages(detail.threadId, detail.messages, {
+            subject: detail.subject,
+            createdAt: Date.parse(detail.createdAt) || undefined,
+            updatedAt: Date.parse(detail.updatedAt) || undefined,
+          })
+        }
+      } catch {
+        toast.error('Could not load conversation messages.')
+      } finally {
+        setLoadingThreadId(null)
+      }
+    }
+    selectConversation(threadId)
+    setHistoryOpen(false)
+  }
+
+  const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
+    e.stopPropagation()
+    try {
+      await deleteRemoteConversation(threadId)
+      removeConversation(threadId)
+      toast.success('Conversation deleted.')
+    } catch {
+      toast.error('Failed to delete conversation.')
+    }
+  }
+
+  const showHistoryButton = conversations.length > 0 || isRemoteApiConfigured()
 
   return (
     <div className="relative z-10 shrink-0 bg-card transition-shadow">
@@ -45,8 +110,8 @@ export function BotHeader({ onNewChat }: BotHeaderProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-0">
-          {conversations.length > 0 && (
-            <Popover.Root open={historyOpen} onOpenChange={setHistoryOpen}>
+          {showHistoryButton && (
+            <Popover.Root open={historyOpen} onOpenChange={(o) => void handleHistoryOpenChange(o)}>
               <Popover.Trigger asChild>
                 <IconTooltipButton
                   label="Recent Conversations"
@@ -60,47 +125,74 @@ export function BotHeader({ onNewChat }: BotHeaderProps) {
                   side="bottom"
                   align="end"
                   sideOffset={6}
-                  className="ui-popover-animate z-50 w-64 rounded-md border border-border bg-popover p-0 text-popover-foreground shadow-md outline-none"
+                  className="ui-popover-animate z-50 w-72 rounded-md border border-border bg-popover p-0 text-popover-foreground shadow-md outline-none"
                 >
-                  <div className="border-b border-border px-3 py-2">
+                  <div className="flex items-center justify-between border-b border-border px-3 py-2">
                     <p className="text-xs font-medium text-muted-foreground">
                       Recent Conversations
                     </p>
+                    {syncingHistory && (
+                      <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
+                    )}
                   </div>
                   <div className="thin-scrollbar max-h-60 space-y-0.5 overflow-y-auto p-1.5">
-                    {conversations.map((conv) => {
-                      const isActive = conv.id === activeConversationId && !showTroubleshooting
-                      return (
-                        <button
-                          key={conv.id}
-                          type="button"
-                          disabled={isActive}
-                          onClick={() => {
-                            selectConversation(conv.id)
-                            setHistoryOpen(false)
-                          }}
-                          className={cn(
-                            'flex w-full items-start gap-2 rounded-md px-2.5 py-2 text-left transition-colors',
-                            isActive
-                              ? 'cursor-default bg-accent'
-                              : 'cursor-pointer hover:bg-muted'
-                          )}
-                        >
-                          <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-medium text-foreground">
-                              {conv.subject}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                              Last activity: {formatActivityDate(conv.updatedAt)}
-                            </p>
+                    {conversations.length === 0 ? (
+                      <p className="px-2.5 py-3 text-center text-xs text-muted-foreground">
+                        No conversations yet.
+                      </p>
+                    ) : (
+                      conversations.map((conv) => {
+                        const isActive = conv.id === activeConversationId && !showTroubleshooting
+                        const isLoading = loadingThreadId === conv.id
+                        return (
+                          <div
+                            key={conv.id}
+                            className={cn(
+                              'group/conv relative flex items-start rounded-md transition-colors',
+                              isActive ? 'bg-accent' : 'hover:bg-muted'
+                            )}
+                          >
+                            <button
+                              type="button"
+                              disabled={isActive || isLoading}
+                              onClick={() => void handleSelectThread(conv.id)}
+                              className={cn(
+                                'flex min-w-0 flex-1 items-start gap-2 px-2.5 py-2 pr-8 text-left',
+                                isActive ? 'cursor-default' : 'cursor-pointer'
+                              )}
+                            >
+                              {isLoading ? (
+                                <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-primary" />
+                              ) : (
+                                <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-medium text-foreground">
+                                  {conv.subject}
+                                </p>
+                                <p className="text-[10px] text-muted-foreground">
+                                  Last activity: {formatActivityDate(conv.updatedAt)}
+                                </p>
+                              </div>
+                            </button>
+
+                            <div className="absolute top-2 right-1.5 flex items-center gap-0.5">
+                              {isActive && (
+                                <Check className="h-4 w-4 text-primary group-hover/conv:hidden" />
+                              )}
+                              <button
+                                type="button"
+                                aria-label="Delete conversation"
+                                onClick={(e) => void handleDeleteThread(e, conv.id)}
+                                className="inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-sm text-muted-foreground opacity-0 transition-opacity hover:bg-background hover:text-destructive group-hover/conv:opacity-100 focus-visible:opacity-100"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
                           </div>
-                          {isActive && (
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                          )}
-                        </button>
-                      )
-                    })}
+                        )
+                      })
+                    )}
                   </div>
                 </Popover.Content>
               </Popover.Portal>

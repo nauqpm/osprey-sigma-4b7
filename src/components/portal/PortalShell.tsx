@@ -12,8 +12,10 @@ import {
   Plus,
   Search,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { BRAND_CONFIG, PORTAL_PAGES } from '@/config/brand'
+import { fetchBackendHealth, isRemoteApiConfigured, type BackendHealth } from '@/lib/chatClient'
 import { cn } from '@/lib/utils'
 import { useBotChatStore, useBotViewStore } from '@/store/useBotStore'
 import type { PortalPageId } from '@/types/chat'
@@ -154,6 +156,18 @@ export function PortalHeader() {
   const activePage = useBotChatStore((s) => s.activePage)
   const setActivePage = useBotChatStore((s) => s.setActivePage)
   const setMinimized = useBotViewStore((s) => s.setMinimized)
+  const [health, setHealth] = useState<BackendHealth | null>(null)
+
+  useEffect(() => {
+    if (!isRemoteApiConfigured()) return
+    let cancelled = false
+    void fetchBackendHealth().then((res) => {
+      if (!cancelled) setHealth(res)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   return (
     <>
@@ -164,9 +178,16 @@ export function PortalHeader() {
       >
         <div className="flex items-center gap-2">
           <Info className="h-4 w-4 text-foreground/80" />
-          <span>
-            Standalone UI preview · <strong>{BRAND_CONFIG.botName}</strong> interactive demo
-          </span>
+          {health ? (
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+              Live API connected · <strong>{health.model ?? 'RAG Backend'}</strong>
+            </span>
+          ) : (
+            <span>
+              Standalone UI preview · <strong>{BRAND_CONFIG.botName}</strong> interactive demo
+            </span>
+          )}
         </div>
         <button
           type="button"
